@@ -1,4 +1,3 @@
-
 name: KarenGram APK
 
 on:
@@ -44,6 +43,15 @@ jobs:
           sudo apt install -y ninja-build meson nasm gperf pkg-config unzip
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
           rustup toolchain install 1.96.1 -t aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
+      - name: Configure build
+        run: |
+          touch gradle.properties
+          if grep -q '^USER_ID_OWNER=' gradle.properties; then
+            sed -i 's/^USER_ID_OWNER=.*/USER_ID_OWNER=0/' gradle.properties
+          else
+            printf '\nUSER_ID_OWNER=0\n' >> gradle.properties
+          fi
 
       - name: Build APK
         run: |
