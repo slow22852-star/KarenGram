@@ -55,12 +55,12 @@ jobs:
 
       - name: Build APK
         run: |
-          ./gradlew :TMessagesProj_App:assembleAfatRelease -PunsignedCiRelease=true
+          ./gradlew :TMessagesProj_App:assembleAfatDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: KarenGram-APK
-          path: TMessagesProj_App/build/outputs/apk/afat/release/app.apk
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/app.apk
           if-no-files-found: error
           retention-days: 7
