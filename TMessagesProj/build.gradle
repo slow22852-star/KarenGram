@@ -107,6 +107,7 @@ dependencies {
             because("kotlin-stdlib-jdk8 is now a part of kotlin-stdlib")
         }
     }
+
     implementation 'org.unifiedpush.android:connector:3.1.2'
     implementation 'org.osmdroid:osmdroid-android:6.1.20'
 }
@@ -116,11 +117,11 @@ def getStringForConfig(String s) {
 }
 
 def isWindows = String.valueOf(DefaultNativePlatform.currentOperatingSystem.toFamilyName() == OperatingSystemFamily.WINDOWS)
+
 android {
     compileSdkVersion 36
     buildToolsVersion '36.0.0'
     ndkVersion "27.2.12479018"
-
 
     externalNativeBuild {
         cmake {
@@ -163,7 +164,7 @@ android {
         //obtain your own keys at https://core.telegram.org/api/obtaining_api_id
         buildConfigField 'int', 'APP_ID', APP_ID
         buildConfigField 'String', 'APP_HASH', getStringForConfig(APP_HASH)
-        buildConfigField 'int', 'USER_ID_OWNER', USER_ID_OWNER
+        buildConfigField 'int', 'USER_ID_OWNER', '0'
         buildConfigField 'String', 'USER_REPO', getStringForConfig(USER_REPO)
         buildConfigField 'int', 'CHECK_UPDATES', CHECK_UPDATES
         buildConfigField 'String', 'UPDATE_CHANNEL_USERNAME', getStringForConfig(UPDATE_CHANNEL_USERNAME)
@@ -274,7 +275,6 @@ android {
 
     namespace 'org.telegram.messenger'
 }
-
 
 def getProps(String propName) {
     def propsFile = rootProject.file('local.properties')
