@@ -62,22 +62,27 @@ jobs:
             fi
           fi
           printf 'mode=%s\n' "$mode" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           submodules: recursive
           persist-credentials: false
+
       - uses: jlumbroso/free-disk-space@54081f138730dfa15788a46383842cd2f914a1be # v1.3.1
         with:
           tool-cache: false
           android: false
+
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: nttld/setup-ndk@6a7e9c5494a25c4842ca1011f710300132eacd94 # v1.4.2
         with:
           ndk-version: r27c
           link-to-sdk: true
+
       - name: Install native build tools
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'ndk;27.2.12479018'
@@ -85,6 +90,7 @@ jobs:
           sudo apt -y install ninja-build meson nasm gperf pkg-config unzip
           rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
           rustup toolchain install 1.96.1 -t aarch64-linux-android,armv7-linux-androideabi,i686-linux-android,x86_64-linux-android
+
       - name: Assemble unsigned APK
         env:
           ADDITIONAL_BUILD: ${{ secrets.ADDITIONAL_BUILD_NUMBER }}
@@ -100,10 +106,11 @@ jobs:
             printf 'ADDITIONAL_BUILD_NUMBER=%s\n' "$((ADDITIONAL_BUILD / 10000))"
             printf 'USER_REPO=%s\nCHECK_UPDATES=1\n' "$GITHUB_REPOSITORY"
             printf 'APP_ID=%s\nAPP_HASH=%s\n' "${APP_ID:-0}" "${APP_HASH:-0}"
-            printf 'USER_ID_OWNER=%s\nUPDATE_CHANNEL_USERNAME=%s\n' "$USER_ID_OWNER" "$UPDATE_CHANNEL_USERNAME"
+            printf 'USER_ID_OWNER=%s\nUPDATE_CHANNEL_USERNAME=%s\n' "${USER_ID_OWNER:-0}" "${UPDATE_CHANNEL_USERNAME:-}"
             printf 'LASTFM_API_KEY=%s\nLASTFM_API_SECRET=%s\n' "$LASTFM_API_KEY" "$LASTFM_API_SECRET"
           } >> gradle.properties
           ./gradlew :TMessagesProj_App:assembleAfatRelease -PunsignedCiRelease=true
+
       - name: Upload unsigned APK
         if: steps.mode.outputs.mode != 'ci'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -125,6 +132,7 @@ jobs:
         with:
           name: android-unsigned-apk
           path: unsigned
+
       - name: Align APK and check release metadata
         id: prepare
         run: |
@@ -135,6 +143,7 @@ jobs:
           version=$(sed -n "s/.* versionName='\([0-9.]*\)'.*/\1/p" <<< "$package")
           [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
+
       - name: Sign and verify APK
         env:
           VERSION: ${{ steps.prepare.outputs.version }}
@@ -172,6 +181,7 @@ jobs:
           if [[ "$MODE" != verify ]]; then
             printf '%s\n' "$VERSION" > signed/version.txt
           fi
+
       - name: Upload signed APK
         if: needs.build.outputs.mode != 'verify'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -194,13 +204,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: android-signed-apk
           path: ${{ runner.temp }}/telegram-release
+
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+
       - name: Install uploader dependencies
         if: needs.build.outputs.mode == 'release'
         run: |
@@ -208,6 +221,7 @@ jobs:
           python="$RUNNER_TEMP/telegram-venv/bin/python"
           "$python" -m pip install --require-hashes --only-binary=:all: -r .github/requirements-python-build.txt
           "$python" -m pip install --require-hashes --no-build-isolation -r .github/requirements-upload.txt
+
       - name: Upload APK and update the feed
         if: needs.build.outputs.mode == 'release'
         env:
@@ -226,6 +240,7 @@ jobs:
           printf '%s' "$ANDROID_TELEGRAM_SESSION_GZIP_BASE64" | base64 --decode | gzip -dc > android-release.session
           unset ANDROID_TELEGRAM_SESSION_GZIP_BASE64
           "$RUNNER_TEMP/telegram-venv/bin/python" "$GITHUB_WORKSPACE/.github/scripts/publish_android.py" "$FORK_UPLOAD_MODE" "$VERSION"
+
       - name: Publish optional APK through Bot API
         timeout-minutes: 30
         if: needs.build.outputs.mode == 'optional'
@@ -255,6 +270,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
       - name: Validate pinned source artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -265,6 +281,7 @@ jobs:
               .workflow_run.id == 45557046133 and
               .workflow_run.head_sha == "c056292776c29cac990adf6255e97d199423130a" and
               .digest == "sha256:2a302d1f3a00c65e04ca3810878ffb6e5fc7ff94a29675fd012e0185f4ce7f91"' >/dev/null
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           artifact-ids: '14998261075'
@@ -273,9 +290,11 @@ jobs:
           github-token: ${{ github.token }}
           repository: forkgram/TelegramAndroid
           path: ${{ runner.temp }}/telegram-release
+
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+
       - name: Check or publish only the pinned 13.2.5.0 APK
         working-directory: ${{ runner.temp }}/telegram-release
         env:
@@ -301,7 +320,6 @@ jobs:
           fi
           bash "$GITHUB_WORKSPACE/.github/scripts/publish_android_bot_api.sh" 13.2.5.0 "${args[@]}"
 
-
   reconcile-optional:
     name: Reconcile existing optional APK
     if: >-
@@ -320,9 +338,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.12'
+
       - name: Verify original optional run and extract its exact upload receipt
         id: receipt
         timeout-minutes: 5
@@ -359,6 +379,7 @@ jobs:
           expected_title="[Optional] ${version%.*}."
           [[ "$(jq -er '.head_commit.message | split("\n")[0]' <<< "$run")" == "$expected_title" ]]
           printf 'artifact=%s\nrun=%s\n' "$artifact" "$SOURCE_RUN_ID" >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           artifact-ids: ${{ steps.receipt.outputs.artifact }}
@@ -367,6 +388,7 @@ jobs:
           github-token: ${{ github.token }}
           repository: forkgram/TelegramAndroid
           path: ${{ runner.temp }}/telegram-release
+
       - name: Update only the Android feed for that exact existing APK
         timeout-minutes: 10
         working-directory: ${{ runner.temp }}/telegram-release
@@ -400,6 +422,7 @@ jobs:
         with:
           name: android-signed-apk
           path: signed
+
       - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: signed/*.apk
@@ -415,6 +438,7 @@ jobs:
         with:
           name: android-signed-apk
           path: signed
+
       - name: Create release draft
         env:
           GH_TOKEN: ${{ github.token }}
